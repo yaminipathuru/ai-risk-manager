@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · Merchant Risk Agent{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+  <div>
+    <p class="eyebrow mb-1">Portfolio · Synthetic payments data</p>
+    <h1 class="page-title">Risk operations dashboard</h1>
+    <p class="text-muted mb-0">Independent FinTech demo. Not affiliated with Razorpay production systems.</p>
+  </div>
+  <a class="btn btn-outline-light btn-sm" href="{{ url_for('transactions') }}">View all transactions</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-label">Total transactions</div>
+      <div class="stat-value">{{ "{:,}".format(stats.total_transactions) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-label">Total amount</div>
+      <div class="stat-value">₹{{ "{:,.0f}".format(stats.total_amount) }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-label">Suspicious (HIGH + CRITICAL)</div>
+      <div class="stat-value text-warning">{{ stats.suspicious }}</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="stat-card">
+      <div class="stat-label">Pending analyst review</div>
+      <div class="stat-value text-danger">{{ stats.pending_review }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  {% for level in ["LOW", "MEDIUM", "HIGH", "CRITICAL"] %}
+  <div class="col-md-3">
+    <a class="level-chip {{ level|lower }} text-decoration-none" href="{{ url_for('transactions', risk_level=level) }}">
+      <span>{{ level }}</span>
+      <strong>{{ stats.levels[level] }}</strong>
+    </a>
+  </div>
+  {% endfor %}
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="panel h-100">
+      <h2 class="panel-title">Risk distribution</h2>
+      <canvas id="riskChart" height="240"
+        data-low="{{ stats.levels.LOW }}"
+        data-medium="{{ stats.levels.MEDIUM }}"
+        data-high="{{ stats.levels.HIGH }}"
+        data-critical="{{ stats.levels.CRITICAL }}"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="panel-title mb-0">Latest scored transactions</h2>
+        <div class="demo-links">
+          <a href="{{ url_for('transaction_detail', transaction_id='DEMO_LOW') }}">LOW</a>
+          <a href="{{ url_for('transaction_detail', transaction_id='DEMO_MEDIUM') }}">MEDIUM</a>
+          <a href="{{ url_for('transaction_detail', transaction_id='DEMO_HIGH') }}">HIGH</a>
+          <a href="{{ url_for('transaction_detail', transaction_id='DEMO_CRITICAL') }}">CRITICAL</a>
+        </div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-dark table-hover align-middle mb-0">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Amount</th>
+              <th>Score</th>
+              <th>Level</th>
+              <th>Action</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in recent %}
+            <tr>
+              <td class="mono">{{ row.transaction_id }}</td>
+              <td>₹{{ "{:,.2f}".format(row.amount) }}</td>
+              <td>{{ "%.0f"|format(row.risk_score or 0) }}</td>
+              <td><span class="badge-level {{ (row.risk_level or 'LOW')|lower }}">{{ row.risk_level or "—" }}</span></td>
+              <td>{{ row.recommended_action or "—" }}</td>
+              <td><a class="btn btn-sm btn-outline-info" href="{{ url_for('transaction_detail', transaction_id=row.transaction_id) }}">Investigate</a></td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

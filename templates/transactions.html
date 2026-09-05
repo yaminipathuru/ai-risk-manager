@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Transactions · Merchant Risk Agent{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+  <div>
+    <p class="eyebrow mb-1">Queue</p>
+    <h1 class="page-title">Transactions</h1>
+  </div>
+  <div class="text-muted small">{{ rows|length }} shown · {{ stats.total_transactions }} in ledger</div>
+</div>
+
+<form class="panel mb-3" method="get">
+  <div class="row g-3 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label">Risk level</label>
+      <select class="form-select" name="risk_level">
+        <option value="">All</option>
+        {% for level in ["LOW","MEDIUM","HIGH","CRITICAL"] %}
+        <option value="{{ level }}" {% if risk_level == level %}selected{% endif %}>{{ level }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label">Analyst decision</label>
+      <select class="form-select" name="decision">
+        <option value="">All</option>
+        <option value="UNREVIEWED" {% if decision == "UNREVIEWED" %}selected{% endif %}>UNREVIEWED</option>
+        {% for d in ["APPROVE","HOLD","DECLINE","MARK_AS_FRAUD","MARK_AS_LEGITIMATE"] %}
+        <option value="{{ d }}" {% if decision == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label">Search ID / customer</label>
+      <input class="form-control" name="q" value="{{ search }}" placeholder="DEMO_HIGH or CUST_">
+    </div>
+    <div class="col-md-2">
+      <button class="btn btn-primary w-100" type="submit">Filter</button>
+    </div>
+  </div>
+</form>
+
+<div class="panel">
+  <div class="table-responsive">
+    <table class="table table-dark table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Transaction</th>
+          <th>Customer</th>
+          <th>Time</th>
+          <th>Amount</th>
+          <th>Score</th>
+          <th>Level</th>
+          <th>Recommended</th>
+          <th>Decision</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td class="mono">{{ row.transaction_id }}</td>
+          <td class="mono">{{ row.customer_id }}</td>
+          <td class="small">{{ row.timestamp }}</td>
+          <td>₹{{ "{:,.2f}".format(row.amount) }}</td>
+          <td>{{ "%.0f"|format(row.risk_score or 0) }}</td>
+          <td><span class="badge-level {{ (row.risk_level or 'LOW')|lower }}">{{ row.risk_level or "—" }}</span></td>
+          <td class="small">{{ row.recommended_action or "—" }}</td>
+          <td class="small">{{ row.analyst_decision or "—" }}</td>
+          <td><a class="btn btn-sm btn-outline-info" href="{{ url_for('transaction_detail', transaction_id=row.transaction_id) }}">Open</a></td>
+        </tr>
+        {% else %}
+        <tr><td colspan="9" class="text-muted">No transactions match the filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

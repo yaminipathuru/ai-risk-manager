@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}{{ tx.transaction_id }} · Investigation{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-end mb-4">
+  <div>
+    <p class="eyebrow mb-1">Investigation</p>
+    <h1 class="page-title mono">{{ tx.transaction_id }}</h1>
+  </div>
+  <span class="badge-level {{ (assessment.risk_level or 'LOW')|lower }} fs-6">{{ assessment.risk_level }} · {{ "%.0f"|format(assessment.risk_score) }}</span>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-4">
+    <div class="panel">
+      <h2 class="panel-title">Risk summary</h2>
+      <div class="score-ring mb-3">
+        <div class="score-number">{{ "%.0f"|format(assessment.risk_score) }}</div>
+        <div class="text-muted">Risk score / 100</div>
+      </div>
+      <dl class="kv">
+        <dt>Risk level</dt><dd>{{ assessment.risk_level }}</dd>
+        <dt>Fraud probability</dt><dd>{{ "%.1f"|format((assessment.fraud_probability or 0) * 100) }}%</dd>
+        <dt>Recommended action</dt><dd>{{ assessment.recommended_action }}</dd>
+      </dl>
+      <p class="small text-muted mb-0">{{ assessment.action_reason }}</p>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="panel">
+      <h2 class="panel-title">Transaction details</h2>
+      <div class="row">
+        <div class="col-md-6">
+          <dl class="kv">
+            <dt>Customer</dt><dd class="mono">{{ tx.customer_id }}</dd>
+            <dt>Amount</dt><dd>₹{{ "{:,.2f}".format(tx.amount) }}</dd>
+            <dt>Average customer amount</dt><dd>₹{{ "{:,.2f}".format(tx.average_customer_amount) }}</dd>
+            <dt>Payment method</dt><dd>{{ tx.payment_method }}</dd>
+            <dt>Timestamp</dt><dd>{{ tx.timestamp }}</dd>
+            <dt>Account age</dt><dd>{{ tx.account_age_days }} days</dd>
+          </dl>
+        </div>
+        <div class="col-md-6">
+          <dl class="kv">
+            <dt>Country / billing</dt><dd>{{ tx.country }} / {{ tx.billing_country }}</dd>
+            <dt>Device</dt><dd class="mono">{{ tx.device_id }} {% if tx.is_new_device %}<span class="text-warning">new</span>{% endif %}</dd>
+            <dt>IP</dt><dd class="mono">{{ tx.ip_address }} {% if tx.is_new_ip %}<span class="text-warning">new</span>{% endif %}</dd>
+            <dt>Previous transactions</dt><dd>{{ tx.previous_transactions }}</dd>
+            <dt>Failed transactions</dt><dd>{{ tx.failed_transactions }}</dd>
+            <dt>Previous chargebacks</dt><dd>{{ tx.previous_chargebacks }}</dd>
+            <dt>Velocity (1h)</dt><dd>{{ tx.transactions_last_1_hour }}</dd>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6">
+    <div class="panel">
+      <h2 class="panel-title">Explainable risk factors</h2>
+      {% if assessment.risk_factors %}
+      {% set total = assessment.risk_factors | sum(attribute='contribution') %}
+      {% for f in assessment.risk_factors %}
+      <div class="factor">
+        <div class="d-flex justify-content-between">
+          <strong>{{ f.name }}</strong>
+          <span>+{{ "%.1f"|format(f.contribution) }}</span>
+        </div>
+        <div class="small text-muted">{{ f.reason }}</div>
+        <div class="progress mt-1">
+          <div class="progress-bar" style="width: {{ (f.contribution / (total if total else 1) * 100) }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+      {% else %}
+      <p class="text-muted mb-0">No elevated factors. Profile is consistent with low-risk activity.</p>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel">
+      <h2 class="panel-title">Customer / related history</h2>
+      {% if history %}
+      <table class="table table-sm table-dark mb-0">
+        <thead><tr><th>ID</th><th>Amount</th><th>Score</th><th>Level</th></tr></thead>
+        <tbody>
+          {% for h in history %}
+          <tr>
+            <td><a class="mono" href="{{ url_for('transaction_detail', transaction_id=h.transaction_id) }}">{{ h.transaction_id }}</a></td>
+            <td>₹{{ "{:,.2f}".format(h.amount) }}</td>
+            <td>{{ "%.0f"|format(h.risk_score or 0) }}</td>
+            <td>{{ h.risk_level or "—" }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="text-muted mb-0">No other transactions for this synthetic customer in the ledger.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-7">
+    <div class="panel">
+      <h2 class="panel-title">AI investigation
+        <span class="badge text-bg-secondary">{{ investigation.source or "fallback" }}</span>
+      </h2>
+      <p>{{ investigation.summary }}</p>
+      <h3 class="h6 text-warning">Suspicious indicators</h3>
+      <ul>
+        {% for item in investigation.suspicious_indicators %}
+        <li>{{ item }}</li>
+        {% else %}
+        <li>None recorded.</li>
+        {% endfor %}
+      </ul>
+      <h3 class="h6 text-success">Benign indicators</h3>
+      <ul>
+        {% for item in investigation.benign_indicators %}
+        <li>{{ item }}</li>
+        {% else %}
+        <li>None recorded.</li>
+        {% endfor %}
+      </ul>
+      <h3 class="h6">Recommended action explanation</h3>
+      <p class="mb-0">{{ investigation.action_explanation }}</p>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="panel">
+      <h2 class="panel-title">Analyst decision</h2>
+      {% if decision %}
+      <p class="small">Latest: <strong>{{ decision.decision }}</strong> at {{ decision.created_at }}</p>
+      {% if decision.notes %}<p class="small text-muted">{{ decision.notes }}</p>{% endif %}
+      {% endif %}
+      <form method="post" action="{{ url_for('transaction_decision', transaction_id=tx.transaction_id) }}">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          {% for d in ["APPROVE","HOLD","DECLINE","MARK_AS_FRAUD","MARK_AS_LEGITIMATE"] %}
+          <button class="btn btn-sm {% if d in ["DECLINE","MARK_AS_FRAUD"] %}btn-outline-danger{% elif d == "APPROVE" or d == "MARK_AS_LEGITIMATE" %}btn-outline-success{% else %}btn-outline-warning{% endif %}"
+            name="decision" value="{{ d }}" type="submit">{{ d }}</button>
+          {% endfor %}
+        </div>
+        <label class="form-label">Analyst notes</label>
+        <textarea class="form-control mb-3" name="notes" rows="4" placeholder="Evidence reviewed, customer contact, reason for override...">{{ decision.notes if decision else "" }}</textarea>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
