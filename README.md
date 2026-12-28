@@ -2,7 +2,7 @@
 
 AI-powered transaction fraud detection and investigation.
 
-Independent FinTech/AI **portfolio** project prepared for a Razorpay AI Builder internship application. It uses **synthetic** payment data only. It does **not** connect to Razorpay, does not use production credentials, and does not claim to reproduce Razorpay systems.
+Independent FinTech/AI **portfolio** project. It uses **synthetic** payment data only. It does **not** connect to Razorpay, does not use production credentials, and does not claim to reproduce Razorpay systems.
 
 ## Problem
 
